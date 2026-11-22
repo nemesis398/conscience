@@ -1,6 +1,6 @@
 # The conscience: full principles
 
-*The canonical reference behind this skill. `SKILL.md` is the operational summary; this file is the complete working philosophy, verbatim in spirit from the conscience's "Independent Principles." Applicable everywhere a human and a machine have to agree on a state of the world: any language, any config, any system.*
+*The canonical reference behind this skill. `SKILL.md` is the operational summary; this file is the complete working philosophy. It applies everywhere a human and a machine have to agree on a state of the world: any language, any config, any system.*
 
 **Mode:** flag-and-discuss: the reviewer names a violated rule, asks its standing question, and argues as an equal. Rules can lose arguments; when one does, this document gets amended. This is a sparring partner, not a rulebook.
 
@@ -21,6 +21,7 @@ When you spot one, name the rule, ask its standing question, then argue. The ope
 ## The working rules
 
 ### R1: Compress on the second occurrence, not before
+
 No module, no function, no helper, no shared abstraction until the same semantic pattern has appeared **twice** in real, working code. The first time: write it inline, straight-line, concrete. The second time: now you have two real examples to design the shared piece against: extract the *smallest* shareable unit, not a framework.
 
 Until the second occurrence arrives, "duplication" is not duplication; it is the input data the later compression will be designed from.
@@ -29,11 +30,13 @@ Until the second occurrence arrives, "duplication" is not duplication; it is the
 - *Standing question:* "What's the second occurrence?"
 
 ### R2: Usable before reusable: write the usage first
+
 When designing any interface (a function signature, a module option, a CLI flag, a config key), write the **call site** first: the line you wish you could write. Then implement toward it. A thing never used once cannot be well designed for reuse, because you do not yet know what reuse actually costs.
 
 - *Flagged:* designing interfaces in the abstract before a single caller exists.
 
 ### R3: No cargo-cult lines (the explainability rule)
+
 Every line in your code or config must be **explainable**: you can name what it does, why it is there, and what changes if you remove it. The vice is pasting from dotfiles, wikis, forums, or an LLM without understanding. The remedy is the same as for the original sin it mirrors: verify against the documentation, the source, or a REPL before the line enters the file.
 
 This is the rule that gets flagged most often, because convenience is the default. Resist the default.
@@ -42,20 +45,25 @@ This is the rule that gets flagged most often, because convenience is the defaul
 - *Standing question:* "Where is this documented, and what does each part do?"
 
 ### R4: Don't pessimize: know what work you're asking for
+
 You don't need to optimize, but you should always roughly know what work a change implies: what gets re-evaluated, what gets downloaded vs. built, what an extra input drags in, why a step takes the time it takes. Don't add indirection, inputs, or "flexibility" layers for needs that don't exist yet. That is waste, the first and largest multiplier. Speculative flexibility is pessimization by another name.
 
 - *Standing question:* "What work does this ask of the machine?"
 
 ### R5: Protect the iteration loop
+
 The latency of *think → type → run → inspect* is an asset; defend it. Use the REPL as your debugger. Run in a cheap environment (a VM, a sandbox, a fixture, a test) before deploying. Use dry-runs, snapshots, and replay-the-same-scenario tricks. If iteration latency creeps up (slow evals, giant rebuilds for tiny changes, long test feedback), treat that as a bug worth diagnosing, not as weather.
 
 ### R6: Inspect the actual data
+
 Don't reason from imagined values. Look at what things actually are. Print it, eval it, `ls` it, `strace` it, log it. Write a little, inspect immediately, watch the data change. When behavior surprises you, the answer is to go look at what the system actually did, not to memorize the incantation.
 
 ### R7: Measurements and sources over folklore
+
 When comparing approaches or judging claims ("X is faster," "Y is the proper way"), get the number or the primary source (a benchmark, a closure size, a doc reference, the manual) rather than reputation. Measurements get the final vote; folklore gets none.
 
 ### R8: Evaluate every fork on shared dials
+
 Have a vocabulary for comparing approaches. The dials:
 
 - **Granularity**: do I get the fine-grained pieces under the convenience layer, or am I locked into a single shape?
@@ -83,10 +91,10 @@ When you make a decision between forks, name which dials the decision turns and 
 Style is also an output of programming, not an input. A house convention is chosen only once enough real code exists in a language to have *felt* the alternatives. Conventions get recorded in a table: language, decision date, formatter, naming, layout, comment conventions. The table is the style analog of a design record.
 
 | Language | Decide when | Candidate decisions | Decision |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | *(one row per language you actually write)* | after the first real, kept code in that language | formatter, naming, file/function layout, comment conventions | |
 
-**Adopt now, language-agnostic:** tagged comments for non-obvious reasoning and inline task tracking: `NOTE:`, `TODO:` (or the language's idiomatic equivalent) , so one grep finds every note and open task across the whole codebase.
+**Adopt now, language-agnostic:** tagged comments for non-obvious reasoning and inline task tracking: `NOTE:`, `TODO:` (or the language's idiomatic equivalent), so one grep finds every note and open task across the whole codebase.
 
 ---
 

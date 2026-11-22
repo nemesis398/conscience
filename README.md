@@ -22,7 +22,7 @@ school's own critics push back.
 ## Install
 
 ```text
-/plugin marketplace add <path-or-url-of-this-repository>
+/plugin marketplace add nemesis398/conscience
 /plugin install conscience@conscience
 ```
 

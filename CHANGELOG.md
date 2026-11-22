@@ -4,5 +4,4 @@
 
 - First release as a standalone plugin. Ported from the earlier `muratori-conscience`
   skill; the skill name is now `conscience`.
-- Carries the live wording of that skill as of the port.
-- Adds trigger evals for abstraction, dependency, dispatch and a no-op case.
+- Adds trigger evals for abstraction, dependency, dispatch, data layout and copied config, plus a no-trigger case.

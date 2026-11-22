@@ -5,6 +5,7 @@ These are recurring *moves*, not rules. Each one names a default it displaces, s
 > **Notation.** R-numbers and "allergy #1/#2" refer to the rules and named traps defined in SKILL.md; they are *used*, not redefined, here. Quick key for the ones cited most: **R1** don't abstract before the second occurrence · **R2** usable before reusable · **R3** demystify, and keep the right to say "no" · **R4** know the work each line asks of the machine · **R6** measure the specific runtime, don't assume · **R7** do the speed-of-light arithmetic first · **R8** name which dial you turn (granularity, redundancy, coupling, retention, flow control) · **allergy #1** cargo-cult copy-paste · **allergy #2** speculative abstraction.
 
 Standing questions to keep in hand while reading:
+
 - **R1** What is the second occurrence? (don't compress before it)
 - **R4** What work does this ask of the machine?
 - **R8** Which dial does this turn: granularity, redundancy, coupling, retention, flow control?
@@ -16,6 +17,7 @@ Standing questions to keep in hand while reading:
 **Idea:** For a *closed* set of variants, model the variants as data (a tag plus per-variant fields) and put each operation in one place that switches on the tag, rather than scattering the operation across subclasses behind virtual calls.
 
 **Why it beats the default:**
+
 - **One place to read and change.** All the cases of an operation sit together, so you read and edit `area()` on one screen instead of hunting through N files.
 - **The compiler can force exhaustiveness.** A new variant produces a compile error at every switch that forgot it.
 - **The layout is flat.** No per-object method-table pointer, no per-element indirect call, which is the door to the *table-compression* follow-on (the shapes example). Once `area()` is a switch, you can see that every branch is `coefficient[kind] * width * height`, collapse it to a coefficient table, and the loop gets strictly faster in this order: virtual dispatch (slowest) < switch < coefficient table (fastest). That table was *visible from the switch and invisible from inside the hierarchy*.
@@ -101,7 +103,7 @@ The table-compression endpoint, once you have measured that this loop is hot:
 const COEFF = { circle: Math.PI, rect: 1, triangle: 0.5 } as const;
 ```
 
-**When NOT / trap:** This is for *closed* variant sets that change rarely. If third parties must add variants you don't control (plugins, an open protocol), the hierarchy/interface is the better fit: a new sum-type variant forces edits to every switch, which is exactly wrong when "add a variant" is the common case. Also, a measured caveat matters (R7): in the shapes benchmark *nearly all* the slowness was virtual dispatch specifically, and a modern tagged-union type (C++ `std::variant` + `std::visit`, and its equivalents elsewhere) can match a method-table dispatch , so the win is "remove per-element indirection on a hot homogeneous loop," not "switches are morally superior." Off the hot path, on cold or small-N code, this is a comprehensibility choice, not a performance one . Decide it as such.
+**When NOT / trap:** This is for *closed* variant sets that change rarely. If third parties must add variants you don't control (plugins, an open protocol), the hierarchy/interface is the better fit: a new sum-type variant forces edits to every switch, which is exactly wrong when "add a variant" is the common case. Also, a measured caveat matters (R7): in the shapes benchmark *nearly all* the slowness was virtual dispatch specifically, and a modern tagged-union type (C++ `std::variant` + `std::visit`, and its equivalents elsewhere) can match a method-table dispatch, so the win is "remove per-element indirection on a hot homogeneous loop," not "switches are morally superior." Off the hot path, on cold or small-N code, this is a comprehensibility choice, not a performance one . Decide it as such.
 
 ---
 
@@ -110,6 +112,7 @@ const COEFF = { circle: Math.PI, rect: 1, triangle: 0.5 } as const;
 **Idea:** Represent state as transparent data and write functions that transform it; reach for structure-of-arrays only after a profile shows a pass is memory-bound. A program is a transformation of input data into output data. Design from the real data and its volume, not from an object model.
 
 **Why it beats the default:**
+
 - **"Where there is one, there are many."** The unit of work is usually a *collection*, so expose the loop and let the transform see the whole batch.
 - **Shallow call graphs, small states.** Free functions over plain structs keep the call graph shallow and the states small (Carmack: most bugs come from not understanding all the states code can be in), and they don't pre-commit you to a class boundary before you know where the seams are (R1: abstraction is an *output* of programming).
 - **Layout is a dial.** SoA (R8, granularity/coupling) lays out by the fields a pass actually touches, so the cache lines you pull carry only useful bytes.
@@ -150,7 +153,7 @@ eu_total = cents[region == "eu"].sum()        # boolean mask selects the eu rows
 
 Columnar stores (Arrow, Parquet, ClickHouse) are exactly SoA at scale, and set-at-a-time SQL is the same instinct: say what transform you want over the whole relation, not a per-row loop. The general form is the **entity-component-system / relational-table** model: rows are entities, columns are components, and a "system" is a query over just the columns it touches (Unity DOTS, Bevy, and EnTT make this concrete). For most developers outside C, ECS or a columnar dataframe is where they actually first meet data-oriented design.
 
-**When NOT / trap:** DOD's cache-line/10x framing is domain-bound to hot, high-volume, homogeneous transforms. Transplanted onto IO-bound CRUD it is unmeasured micro-optimization: an N+1 query dwarfs any layout win (Amdahl). SoA also trades away data-structure stability and readability: inserting/removing a whole entity now touches many arrays, and encapsulation (a real asset when invariants must hold across a team) is deliberately given up. That concession is real , but the school makes a counter-claim worth holding next to it (Muratori): well-compressed code can also be *easier* to maintain, because all the places doing identical things go through the same path, so a fix lands once instead of in N scattered subclasses. Both are true; weigh them per case. Default to the clearest AoS representation; switch to SoA at the specific pass the profiler indicts (R6), not across the whole program.
+**When NOT / trap:** DOD's cache-line/10x framing is domain-bound to hot, high-volume, homogeneous transforms. Transplanted onto IO-bound CRUD it is unmeasured micro-optimization: an N+1 query dwarfs any layout win (Amdahl). SoA also trades away data-structure stability and readability: inserting/removing a whole entity now touches many arrays, and encapsulation (a real asset when invariants must hold across a team) is deliberately given up. That concession is real, but the school makes a counter-claim worth holding next to it (Muratori): well-compressed code can also be *easier* to maintain, because all the places doing identical things go through the same path, so a fix lands once instead of in N scattered subclasses. Both are true; weigh them per case. Default to the clearest AoS representation; switch to SoA at the specific pass the profiler indicts (R6), not across the whole program.
 
 ---
 
@@ -159,6 +162,7 @@ Columnar stores (Arrow, Parquet, ClickHouse) are exactly SoA at scale, and set-a
 **Idea:** Bucket many allocations that share a lifetime into one region tied to a boundary the program already has (whole run, per-frame, per-request, per-parse), and reclaim the whole group in one motion instead of freeing items individually.
 
 **Why it beats the default:**
+
 - **Most allocations share a lifetime,** so per-item `free`/refcount/GC-tracking is bookkeeping the task didn't ask for (R4).
 - **Allocation becomes an O(1) pointer bump and deallocation a single offset reset**: and a whole class of use-after-free and leak bugs disappears, because you reason about *one* lifetime, not thousands.
 - **Passing the arena in as a parameter** (`parse(arena, input) -> tree`) makes lifetime an explicit caller choice instead of hidden global state (R8: retention/coupling).
@@ -192,7 +196,7 @@ var bufPool = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 
 Go also gives ZII for free: a zero `struct` is meant to be usable (`var b bytes.Buffer` is ready to write to). Lean on it.
 
-**When NOT / trap:** Arenas fit *homogeneous, grouped* lifetimes. When lifetimes are heterogeneous and independent (a per-entry cache, a long-lived object graph with churn), an arena either retains to a high-water mark (a slow leak) or degrades to a general allocator anyway; even Tofte et al.'s region-inference work conceded it sometimes needed hybrid GC. In managed runtimes, object pooling can be a *net loss* versus a generational collector and is justified only by measurement (R6/R7), not reflex. And ZII fails for types whose valid state is not all-zero (a `time.Time`, a non-nullable ID, a socket fd) , forcing zero-as-valid there just relocates the bug. Non-nullable-by-default languages (Rust, Swift, Kotlin) intentionally reject ZII; there, `Default`/`Option`/constructors are the idiom, and fighting that is pessimizing the language, not the machine.
+**When NOT / trap:** Arenas fit *homogeneous, grouped* lifetimes. When lifetimes are heterogeneous and independent (a per-entry cache, a long-lived object graph with churn), an arena either retains to a high-water mark (a slow leak) or degrades to a general allocator anyway; even Tofte et al.'s region-inference work conceded it sometimes needed hybrid GC. In managed runtimes, object pooling can be a *net loss* versus a generational collector and is justified only by measurement (R6/R7), not reflex. And ZII fails for types whose valid state is not all-zero (a `time.Time`, a non-nullable ID, a socket fd), forcing zero-as-valid there just relocates the bug. Non-nullable-by-default languages (Rust, Swift, Kotlin) intentionally reject ZII; there, `Default`/`Option`/constructors are the idiom, and fighting that is pessimizing the language, not the machine.
 
 ---
 
@@ -201,6 +205,7 @@ Go also gives ZII for free: a zero `struct` is meant to be usable (`var b bytes.
 **Idea:** Each cycle, describe the desired end state directly from your own authoritative data, and let a thin layer diff/apply, rather than building a persistent mirror object model that you must mutate and keep synchronized with your data.
 
 **Why it beats the default:**
+
 - **A retained mirror is a second copy of the truth** (R8: retention), and every mirror invites desync bugs: the tree and the model drift, and you write reconciliation code by hand.
 - **Redeclaring from one source of truth deletes the sync problem:** the view is a pure function of state.
 - **It generalizes far past GUIs**: declarative UI rebuilds (React render), idempotent infrastructure reconcilers (Kubernetes, Terraform), and "render the frame from the world" are all the same stance: *say what should be true; let the layer make it so.*
@@ -239,7 +244,7 @@ Note the important correction (Cornut): immediate-mode is *not* stateless. The l
 
 **Idea:** Write the line you *wish* you could call (the ideal call site) and implement toward it, so the interface is shaped by real use, not by what was convenient to build (R2: usable before reusable).
 
-**Why it beats the default:** Interfaces designed inside-out expose the implementation's accidents (you pass a handle because the impl has a handle) and produce *integration discontinuities*: easy in the demo, a cliff near ship, because the intermediate options you needed were never exposed. Writing the caller first forces the ergonomic decisions (granularity, what's mandatory, who owns what) while they're still cheap, and it keeps flow control with the caller : a library you call, not a framework that calls you (R8).
+**Why it beats the default:** Interfaces designed inside-out expose the implementation's accidents (you pass a handle because the impl has a handle) and produce *integration discontinuities*: easy in the demo, a cliff near ship, because the intermediate options you needed were never exposed. Writing the caller first forces the ergonomic decisions (granularity, what's mandatory, who owns what) while they're still cheap, and it keeps flow control with the caller: a library you call, not a framework that calls you (R8).
 
 **Any language, the move looks the same**: write the aspirational caller as if it already worked:
 
@@ -270,7 +275,7 @@ fn render(tree: &Tree) -> String { ... }
 
 **Idea:** No shared abstraction until the same *semantic* pattern appears twice in real working code; then extract the *smallest* shareable unit. "I don't reuse anything until I have at least two instances of it occurring."
 
-**Why it beats the default:** Premature DRY couples call sites that only *look* alike, and the wrong abstraction is far more expensive than the duplication it replaced. Sandi Metz: *"duplication is far cheaper than the wrong abstraction."* Waiting for the second (Fowler/Roberts: the third) occurrence lets the *actual* shared shape reveal itself, so you extract the real invariant instead of a coincidence. Compress *at* the recurrence : not before (speculation) and not never (folklore copy-paste, allergy #1). And extract the *smallest* unit: keep the tiers continuous, "never supply a higher-level function that can't be trivially replaced by a few lower-level functions."
+**Why it beats the default:** Premature DRY couples call sites that only *look* alike, and the wrong abstraction is far more expensive than the duplication it replaced. Sandi Metz: *"duplication is far cheaper than the wrong abstraction."* Waiting for the second (Fowler/Roberts: the third) occurrence lets the *actual* shared shape reveal itself, so you extract the real invariant instead of a coincidence. Compress *at* the recurrence: not before (speculation) and not never (folklore copy-paste, allergy #1). And extract the *smallest* unit: keep the tiers continuous, "never supply a higher-level function that can't be trivially replaced by a few lower-level functions."
 
 **The anti-pattern and its repair (TypeScript):**
 
@@ -292,17 +297,17 @@ function renderExportRow(u: User) { ... }
 function fullName(u: User) { return `${u.first} ${u.last}`; }
 ```
 
-**Rust**: the smallest-shareable-unit instinct: extract the tiny common core, not a mega-trait:
+**Rust**: the smallest-shareable-unit instinct. Extract the tiny common core, not a mega-trait:
 
 ```rust
-// Second occurrence of "clamp then scale" appears, extract just that:
+// Second occurrence of "clamp then scale" appears; extract just that:
 fn clamp_scale(x: f64, lo: f64, hi: f64, k: f64) -> f64 {
     x.clamp(lo, hi) * k
 }
 // ...not a Normalizer trait with a builder and three strategy impls.
 ```
 
-**When NOT / trap:** "Second occurrence" means the same *meaning*, not the same *characters*. Two 5-line blocks that are textually identical but will evolve for different reasons (a tax calc and a discount calc that happen to both multiply) are not a real duplication. Merging them creates a coupling you'll fight later. Conversely, don't fetishize the rule into "never abstract" : some patterns are known-common from domain knowledge (an HTTP client, a logger) and waiting for a contrived "second occurrence" is its own dogma. And the goal is *the total lifecycle cost and only that* . Sometimes the right move is to stop compressing because the next extraction saves nothing.
+**When NOT / trap:** "Second occurrence" means the same *meaning*, not the same *characters*. Two 5-line blocks that are textually identical but will evolve for different reasons (a tax calc and a discount calc that happen to both multiply) are not a real duplication. Merging them creates a coupling you'll fight later. Conversely, don't fetishize the rule into "never abstract": some patterns are known-common from domain knowledge (an HTTP client, a logger) and waiting for a contrived "second occurrence" is its own dogma. And the goal is *the total lifecycle cost and only that* . Sometimes the right move is to stop compressing because the next extraction saves nothing.
 
 ---
 
@@ -310,7 +315,7 @@ fn clamp_scale(x: f64, lo: f64, hi: f64, k: f64) -> f64 {
 
 **Idea:** Before any "optimization," stop *asking the machine for work the task doesn't require*. Non-pessimization is defined against the task, not the machine, so it ports everywhere and usually makes code *shorter*, not more complex.
 
-**Why it beats the default:** The amount of needless work you can pile on is unbounded, so the gap between pessimized and non-pessimized code typically *exceeds* the gap between non-optimized and optimized code, and removing waste costs nothing because non-pessimized code is normally simpler. This is the everyday default, distinct from **actual optimization** (rare, measured, machine-specific, on a proven hot path) and **fake optimization** (folklore like "never use X," applied without measuring , allergy, a vice).
+**Why it beats the default:** The amount of needless work you can pile on is unbounded, so the gap between pessimized and non-pessimized code typically *exceeds* the gap between non-optimized and optimized code, and removing waste costs nothing because non-pessimized code is normally simpler. This is the everyday default, distinct from **actual optimization** (rare, measured, machine-specific, on a proven hot path) and **fake optimization** (folklore like "never use X," applied without measuring, allergy, a vice).
 
 **The checklist (know the work each line asks of the machine, R4):**
 
@@ -354,7 +359,7 @@ fn clamp_scale(x: f64, lo: f64, hi: f64, k: f64) -> f64 {
 
 **Idea:** When you truly need runtime-selected behavior (plugins, user-registered handlers, a strategy chosen at load time), use an explicit, visible mechanism (a function table, a strategy map, a small interface) deliberately, at that one seam. Don't make everything dynamic to serve the one place that needs it.
 
-**Why it beats the default:** Blanket polymorphism pays the indirection tax (and the reasoning tax: more possible states) on *every* call to serve the *few* call sites that are genuinely open. An explicit dispatch table localizes the dynamism: you can *see* the set of handlers in one place, the coupling is named, and the 99% of code that isn't extensible stays direct and inspectable (R8: this is a granularity/coupling decision made on purpose). This is manual function-pointer dispatch used *only where dynamism is real* : the deliberate opposite of "make the base class virtual just in case."
+**Why it beats the default:** Blanket polymorphism pays the indirection tax (and the reasoning tax: more possible states) on *every* call to serve the *few* call sites that are genuinely open. An explicit dispatch table localizes the dynamism: you can *see* the set of handlers in one place, the coupling is named, and the 99% of code that isn't extensible stays direct and inspectable (R8: this is a granularity/coupling decision made on purpose). This is manual function-pointer dispatch used *only where dynamism is real*: the deliberate opposite of "make the base class virtual just in case."
 
 **Go**: a registry map is the idiomatic open extension point:
 
@@ -400,6 +405,7 @@ The choice between pattern 1 and pattern 8 is the whole point: **closed set that
 **Idea:** Split the program into a *pure core* that maps `(state, input) -> new state` with no IO, and a thin *imperative shell* that does all the IO (reads input, draws, talks to the network) and calls the core. Because the core is a pure function of a recorded input stream, you can record inputs once and *replay them deterministically*, and you can swap the core's code without losing the running state.
 
 **Why it beats the default:** This is the concrete machinery behind R5 (*protect the iteration loop*), which otherwise floats as a preference.
+
 - **Determinism makes bugs reproducible.** Record the input stream to a file; replay reproduces the exact state that triggered a bug, every time.
 - **The loop stays fast under change.** With state owned by the shell and logic in a reloadable core, you can hot-swap the core (recompiled logic) while the program keeps running on the same state: the edit/see-it cycle drops from a full restart to a keystroke.
 - **Testing is cheap.** A pure `(state, input) -> state` core is testable without mocks; the untestable IO is quarantined in the shell.
@@ -431,7 +437,7 @@ loop {
 
 **Idea:** Represent an optional or boolean property of an item by its *membership in a set or table*, not by a flag or nullable field carried on every item. "Is this entity on fire?" becomes "is its id in the `on_fire` set?", and the loop that processes burning entities iterates the small set, touching nothing else.
 
-**Why it beats the default:** A per-item `bool is_active` (or nullable field) forces every pass to load and branch on every item, most of which fail the test. Moving the property into a set inverts that: the items that *have* the property are exactly the ones present, so you iterate only them and delete the branch. It is the same instinct as a database: a row's presence in a table *is* the fact , and it composes with SoA (pattern 2) and the ECS framing.
+**Why it beats the default:** A per-item `bool is_active` (or nullable field) forces every pass to load and branch on every item, most of which fail the test. Moving the property into a set inverts that: the items that *have* the property are exactly the ones present, so you iterate only them and delete the branch. It is the same instinct as a database: a row's presence in a table *is* the fact, and it composes with SoA (pattern 2) and the ECS framing.
 
 **Python:**
 
@@ -457,7 +463,7 @@ for eid in on_fire:         # no per-entity flag, no branch on the cold majority
 
 ## A partner discipline: make invalid states crash loudly
 
-Pattern 1's exhaustive `match` and Carmack's "understand every state your code can reach" share a practical partner: assert your invariants and *panic on the impossible* rather than limping past it. An `assert` at the top of a function, and an `InvalidCodePath`/`InvalidDefaultCase`-style abort in the branch that "can never happen," turn a silent wrong-state into a loud, located failure. It ports to every language: `assert`, `panic!`, `unreachable!()`, `throw new Error("unreachable")`, a `default:` that aborts , and it keeps the set of states you must reason about small by refusing to let the program continue in a state you didn't design for.
+Pattern 1's exhaustive `match` and Carmack's "understand every state your code can reach" share a practical partner: assert your invariants and *panic on the impossible* rather than limping past it. An `assert` at the top of a function, and an `InvalidCodePath`/`InvalidDefaultCase`-style abort in the branch that "can never happen," turn a silent wrong-state into a loud, located failure. It ports to every language: `assert`, `panic!`, `unreachable!()`, `throw new Error("unreachable")`, a `default:` that aborts, and it keeps the set of states you must reason about small by refusing to let the program continue in a state you didn't design for.
 
 ---
 

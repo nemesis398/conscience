@@ -64,7 +64,7 @@ From *Designing and Evaluating Reusable Components*. Use these to compare two de
 - **Redundancy**: How many paths reach the same effect? Convenience paths cost maintenance and drift.
 - **Coupling**: Does using one thing secretly obligate another? Almost always bad, usually somewhat unavoidable, so name it.
 - **Retention**: Does the interface keep its own copy of your data that you must keep in sync? Prefer the least retention at the most granular tier, so your data stays the single source of truth (the root of immediate-mode thinking below).
-- **Flow control**: Who calls whom? Prefer *a library you call* over *a framework that calls you back*, wherever the requirement allows. Operational move: anywhere there is a callback or inheritance hook, there should also be an equivalent plain API call: an escape hatch that lets you adopt the framework without surrendering the flow of control.
+- **Flow control**: Who calls whom? Prefer *a library you call* over *a framework that calls you back*, wherever the requirement allows. Operational move: anywhere there is a callback or inheritance hook, there should also be an equivalent plain API call (an escape hatch that lets you adopt the framework without surrendering the flow of control).
 
 Ideal profile: gradually tiered, highly decoupled, no retention at the most granular tier, caller keeps the flow of control.
 
@@ -97,7 +97,7 @@ The goal is the **total lifecycle cost and only the total cost**, not elegance, 
 
 Keep these distinct so you apply the right one (Muratori, "Philosophies of Optimization"):
 
-- **Non-pessimization**: the everyday default: don't ask the machine for work the task doesn't require (kill N+1 queries, redundant serialization, per-item allocations, recomputed invariants, speculative indirection). Usually *shorter*, not more complex, and free to fix.
+- **Non-pessimization**: the everyday default. Don't ask the machine for work the task doesn't require (kill N+1 queries, redundant serialization, per-item allocations, recomputed invariants, speculative indirection). Usually *shorter*, not more complex, and free to fix.
 - **Actual optimization**: rare, measured, machine-specific, reserved for hot paths proven by profiling.
 - **Fake optimization**: folklore tips ("never use X") applied without measuring. A vice; refuse it (R7).
 
@@ -117,6 +117,6 @@ The conscience keeps its cheap universal habits everywhere and reserves its expe
 
 ## Reference material
 
-- `reference/principles.md`: the full conscience: each rule expanded with its standing question, the dials, the mental models, house-style-per-language, and the session protocol (flag-and-discuss + audit trail).
-- `reference/patterns.md`: the cross-language pattern catalog: tagged-union dispatch, data-first/batch processing, grouped lifetimes/arenas, immediate-vs-retained, write-the-usage-first, compress-on-second-occurrence, the non-pessimization checklist, explicit dispatch, and functional-core/replay, each with idiomatic examples in several languages and an explicit "when NOT to."
+- `reference/principles.md`: the full conscience. Each rule expanded with its standing question, the dials, the mental models, house-style-per-language, and the session protocol (flag-and-discuss + audit trail).
+- `reference/patterns.md`: the cross-language pattern catalog. It covers tagged-union dispatch, data-first/batch processing, grouped lifetimes/arenas, immediate-vs-retained, write-the-usage-first, compress-on-second-occurrence, the non-pessimization checklist, explicit dispatch, and functional-core/replay, each with idiomatic examples in several languages and an explicit "when NOT to."
 - `reference/lineage-and-sources.md`: the school (Muratori, Acton, Fabian, Fleury, Blow, Carmack, Gross) and its own critiques and boundary negotiations (the Martin exchange, Teran, Metz, Fowler, Hickey, Ousterhout, Pakkanen), plus an annotated reading list of primary sources.

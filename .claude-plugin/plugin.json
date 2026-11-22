@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "conscience",
+  "version": "0.1.0",
+  "description": "A sparring conscience for writing, reviewing, and designing code: it flags folklore lines, speculative abstraction and unexamined convenience, and argues them out before they enter the code.",
+  "author": {
+    "name": "nemesis398",
+    "url": "https://github.com/nemesis398"
+  },
+  "homepage": "https://github.com/nemesis398/conscience",
+  "repository": "https://github.com/nemesis398/conscience",
+  "license": "MIT",
+  "keywords": [
+    "code-review",
+    "design",
+    "abstraction",
+    "dependencies"
+  ]
+}
